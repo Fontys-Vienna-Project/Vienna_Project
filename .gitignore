@@ -35,7 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
-=======
 # Compiled class file
 *.class
 
@@ -66,3 +65,6 @@ replay_pid*
 /secrets/db_password
 /server/secrets/db_password
 
+
+### Local MCP config ###
+.mcp.json
