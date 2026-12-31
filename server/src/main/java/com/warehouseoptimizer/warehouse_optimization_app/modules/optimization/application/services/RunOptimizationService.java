@@ -4,8 +4,10 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.ap
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.dtos.OptimizationPlan.PlannedAssignment;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.dtos.OptimizationPlan.PlannedUnmet;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.in.RunOptimizationUseCase;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.out.OptimizationPlanRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.out.WaveDataProvider;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.out.WaveOrder;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.PlanStatus;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationInput;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationInput.OrderLine;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationInput.StockEntry;
@@ -16,6 +18,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.do
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.TransportRates;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -28,22 +31,31 @@ import java.util.stream.Collectors;
 @Service
 public class RunOptimizationService implements RunOptimizationUseCase {
 
-    private static final DateTimeFormatter RUN_ID_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    // With milliseconds, so two calculations in the same second still get different run ids
+    private static final DateTimeFormatter RUN_ID_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
 
     private final WaveDataProvider waveData;
+    private final OptimizationPlanRepository plans;
     private final TransportRates rates;
     private final AllocationStrategy baseline = new BaselineStrategy();
 
     public RunOptimizationService(
             WaveDataProvider waveData,
+            OptimizationPlanRepository plans,
             @Value("${app.optimization.cost-per-km:0.20}") double costPerKm,
             @Value("${app.optimization.cost-per-tonne-km:0.10}") double costPerTonneKm) {
         this.waveData = waveData;
+        this.plans = plans;
         this.rates = new TransportRates(costPerKm, costPerTonneKm);
     }
 
     @Override
-    public OptimizationPlan createPlan() {
+    @Transactional
+    public OptimizationPlan createPlan(String requestedBy) {
+        if (requestedBy == null || requestedBy.isBlank()) {
+            throw new IllegalArgumentException("The user who requests the plan is required");
+        }
+
         List<WaveOrder> orders = waveData.pendingOrders();
         List<WarehouseSite> warehouses = waveData.activeWarehouses();
 
@@ -62,12 +74,20 @@ public class RunOptimizationService implements RunOptimizationUseCase {
                 orders.stream().map(WaveOrder::demand).toList(), warehouses, stock, rates);
         AllocationResult result = baseline.allocate(input);
 
-        return toPlan(result, orders, warehouses);
+        OptimizationPlan plan = toPlan(result, orders, warehouses, requestedBy);
+
+        // The new plan replaces the one nobody decided on yet. Same transaction: both happen or neither.
+        plans.supersedePending();
+        return plans.save(plan);
     }
 
-    private OptimizationPlan toPlan(AllocationResult result, List<WaveOrder> orders, List<WarehouseSite> warehouses) {
+    private OptimizationPlan toPlan(AllocationResult result,
+                                    List<WaveOrder> orders,
+                                    List<WarehouseSite> warehouses,
+                                    String requestedBy) {
         Map<Long, String> storeNameByOrder = orders.stream()
-                .collect(Collectors.toMap(order -> order.demand().orderId(), WaveOrder::storeName));        Map<Long, WarehouseSite> warehouseById = warehouses.stream()
+                .collect(Collectors.toMap(order -> order.demand().orderId(), WaveOrder::storeName));
+        Map<Long, WarehouseSite> warehouseById = warehouses.stream()
                 .collect(Collectors.toMap(WarehouseSite::warehouseId, Function.identity()));
 
         List<PlannedAssignment> assignments = result.allocations().stream()
@@ -90,8 +110,24 @@ public class RunOptimizationService implements RunOptimizationUseCase {
 
         // Until the MILP exists, the baseline is also the plan that is shown
         double cost = result.totalCost();
-        String runId = "RUN-" + LocalDateTime.now().format(RUN_ID_FORMAT);
+        LocalDateTime now = LocalDateTime.now();
+        String runId = "RUN-" + now.format(RUN_ID_FORMAT);
 
-        return new OptimizationPlan(runId, result.strategy(), cost, cost, rates.costPerKm(), rates.costPerTonneKm(), assignments, unmet);
+        return new OptimizationPlan(
+                null,
+                runId,
+                result.strategy(),
+                PlanStatus.PENDING,
+                cost,
+                cost,
+                rates.costPerKm(),
+                rates.costPerTonneKm(),
+                now,
+                requestedBy,
+                null,
+                null,
+                null,
+                assignments,
+                unmet);
     }
 }

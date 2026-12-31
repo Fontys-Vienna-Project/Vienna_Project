@@ -11,4 +11,7 @@ public interface InventoryRepository {
             Long productId, Long warehouseId);
 
     List<InventoryItem> findByWarehouseId(Long warehouseId);
+
+    /** Reserves the quantity if enough units are available. Returns false and changes nothing otherwise. */
+    boolean reserve(Long productId, Long warehouseId, int quantity);
 }

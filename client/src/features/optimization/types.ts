@@ -1,5 +1,5 @@
-/** Decision state of an optimization run. */
-export type RunStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+/** Decision state of an optimization run. SUPERSEDED: replaced by a newer calculation before anyone decided. */
+export type RunStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'SUPERSEDED';
 
 /** One line of the plan: which warehouse supplies which order. Always the whole order. */
 export interface Assignment {
@@ -27,7 +27,10 @@ export interface UnmetOrder {
 
 /** One optimization run over a wave of orders, waiting for a manager decision. */
 export interface OptimizationRun {
+    /** Readable run id shown on the page, e.g. "RUN-20261230-210418-193". */
     id: string;
+    /** Database id, used in the URLs to accept or reject the plan. */
+    planId: number;
     strategy: 'BASELINE' | 'MILP';
     baselineCost: number;
     optimizedCost: number;
@@ -35,7 +38,9 @@ export interface OptimizationRun {
     costPerKm: number;
     costPerTonneKm: number;
     status: RunStatus;
+    createdBy: string;
     decidedAt: string | null;
+    decidedBy: string | null;
     rejectionReason: string | null;
     assignments: Assignment[];
     unmetOrders: UnmetOrder[];

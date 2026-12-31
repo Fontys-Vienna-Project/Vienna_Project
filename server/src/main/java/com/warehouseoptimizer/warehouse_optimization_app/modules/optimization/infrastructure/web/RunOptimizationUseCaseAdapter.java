@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+
 @RestController
 @RequestMapping("/api/optimization")
 public class RunOptimizationUseCaseAdapter {
@@ -16,9 +18,10 @@ public class RunOptimizationUseCaseAdapter {
         this.runOptimizationUseCase = runOptimizationUseCase;
     }
 
-    /** Calculates a plan for all orders that currently wait for a warehouse. */
+    /** Calculates and stores a plan for all orders that currently wait for a warehouse. */
     @PostMapping("/plan")
-    public OptimizationPlan createPlan() {
-        return runOptimizationUseCase.createPlan();
+    public OptimizationPlan createPlan(Principal principal) {
+        // Only admins and managers get here (WebSecurityConfig), so there is always a logged-in user
+        return runOptimizationUseCase.createPlan(principal.getName());
     }
 }
