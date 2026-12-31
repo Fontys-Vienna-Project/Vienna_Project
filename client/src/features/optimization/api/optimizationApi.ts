@@ -7,6 +7,9 @@ import { apiFetch } from '../../../api/apiFetch';
  */
 export class PlanDecisionError extends Error {}
 
+/** Thrown when a plan should be calculated, but no order waits for a warehouse. The message is meant for the user. */
+export class NoPendingOrdersError extends Error {}
+
 /** The plan as the backend returns it. */
 interface PlanResponse {
     id: number;
@@ -76,6 +79,12 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 export async function createOptimizationPlan(): Promise<OptimizationRun> {
     const response = await apiFetch('/api/optimization/plan', { method: 'POST' });
 
+    // 409: no pending orders, nothing was stored and the current plan stays
+    if (response.status === 409) {
+        throw new NoPendingOrdersError(
+            await readErrorMessage(response, 'There are no pending orders to plan right now.'),
+        );
+    }
     if (!response.ok) {
         throw new Error(`Failed to calculate the plan (${response.status})`);
     }

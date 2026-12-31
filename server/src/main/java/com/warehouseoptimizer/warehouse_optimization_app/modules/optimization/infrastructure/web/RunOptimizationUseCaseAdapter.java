@@ -2,11 +2,16 @@ package com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.i
 
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.dtos.OptimizationPlan;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.in.RunOptimizationUseCase;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.exceptions.NoPendingOrdersException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/optimization")
@@ -23,5 +28,10 @@ public class RunOptimizationUseCaseAdapter {
     public OptimizationPlan createPlan(Principal principal) {
         // Only admins and managers get here (WebSecurityConfig), so there is always a logged-in user
         return runOptimizationUseCase.createPlan(principal.getName());
+    }
+
+    @ExceptionHandler(NoPendingOrdersException.class)
+    public ResponseEntity<Map<String, String>> handleNoPendingOrders(NoPendingOrdersException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
     }
 }
