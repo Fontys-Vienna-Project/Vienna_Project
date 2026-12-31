@@ -7,6 +7,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.order.domain.Or
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -25,6 +26,15 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public int changeStatus(Collection<Long> orderIds, OrderStatus currentStatus, OrderStatus newStatus) {
+        if (orderIds.isEmpty()) {
+            return 0;
+        }
+        return orderJpaRepository.changeStatus(orderIds, currentStatus, newStatus);
     }
 
     private Order toDomain(OrderEntity entity) {

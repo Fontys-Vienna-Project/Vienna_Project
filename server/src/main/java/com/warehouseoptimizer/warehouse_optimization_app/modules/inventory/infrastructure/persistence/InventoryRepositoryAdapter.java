@@ -3,6 +3,7 @@ package com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.infr
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.application.ports.out.InventoryRepository;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domain.InventoryItem;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,12 @@ public class InventoryRepositoryAdapter implements InventoryRepository {
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public boolean reserve(Long productId, Long warehouseId, int quantity) {
+        return jpaRepository.reserve(productId, warehouseId, quantity) > 0;
     }
 
     private InventoryItem toDomain(InventoryItemEntity item) {
