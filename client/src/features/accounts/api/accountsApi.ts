@@ -1,5 +1,6 @@
 import type { Account, CreateAccountInput, EditAccountInput } from '../types';
 import { apiFetch } from '../../../api/apiFetch';
+import { readErrorMessage } from '../../../api/readErrorMessage';
 
 export class AccountNotFoundError extends Error {}
 
@@ -117,8 +118,7 @@ export async function assignWarehouses(id: number, warehouseIds: number[]): Prom
 
 async function checkResponse(response: Response, action: string) {
     if (response.status === 400) {
-        const message = await response.text();
-        throw new AccountValidationError(message || 'Please check your input.');
+        throw new AccountValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (response.status === 404) {
         throw new AccountNotFoundError('Account not found');

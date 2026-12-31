@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.application.ports.in.ManageWarehouseUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.Warehouse;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.WarehouseNotFoundException;
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.warehouse.domain.WarehouseStats;
 import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -105,18 +105,8 @@ public class ManageWarehouseUseCaseAdapter {
             boolean active) {
     }
     @ExceptionHandler(WarehouseNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(WarehouseNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
-    public ResponseEntity<String> handleUnreadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request body");
+    public ResponseEntity<ApiError> handleNotFound(WarehouseNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
     @PutMapping("/{id}")
@@ -134,13 +124,8 @@ public class ManageWarehouseUseCaseAdapter {
     }
 
     @ExceptionHandler(WarehouseHasActiveShipmentException.class)
-    public ResponseEntity<String> handleActiveShipment(WarehouseHasActiveShipmentException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<String> handleInvalidParameter(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid value for parameter " + ex.getName());
+    public ResponseEntity<ApiError> handleActiveShipment(WarehouseHasActiveShipmentException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(ex.getMessage()));
     }
 
     public record UpdateWarehouseRequest(

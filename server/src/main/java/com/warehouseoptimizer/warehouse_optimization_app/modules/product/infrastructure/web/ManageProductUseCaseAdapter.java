@@ -1,16 +1,15 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.product.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.application.ports.in.ManageProductUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.Product;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductNotFoundException;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductSkuAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.product.domain.ProductStats;
 import com.warehouseoptimizer.warehouse_optimization_app.shared.PageResult;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -114,28 +113,13 @@ public class ManageProductUseCaseAdapter {
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(ProductNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    public ResponseEntity<ApiError> handleNotFound(ProductNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
     @ExceptionHandler(ProductSkuAlreadyExistsException.class)
-    public ResponseEntity<String> handleDuplicateSku(ProductSkuAlreadyExistsException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<String> handleUnreadable(HttpMessageNotReadableException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request body");
-    }
-
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<String> handleInvalidParameter(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid value for parameter " + ex.getName());
+    public ResponseEntity<ApiError> handleDuplicateSku(ProductSkuAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(ex.getMessage()));
     }
 
     public record CreateProductRequest(

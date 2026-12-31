@@ -1,5 +1,6 @@
 import type { Store, StoreInput } from '../types';
 import { apiFetch } from '../../../api/apiFetch';
+import { readErrorMessage } from '../../../api/readErrorMessage';
 
 /** Thrown when the backend rejects the input (400). Its message is meant for the user. */
 export class StoreValidationError extends Error {}
@@ -42,8 +43,7 @@ export async function createStore(input: StoreInput): Promise<Store> {
 
     if (response.status === 400) {
         // The backend explains what is wrong, e.g. "Store name is required"
-        const message = await response.text();
-        throw new StoreValidationError(message || 'Please check your input.');
+        throw new StoreValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (!response.ok) {
         throw new Error(`Failed to create store (${response.status})`);
@@ -60,8 +60,7 @@ export async function updateStore(id: number, input: StoreInput): Promise<Store>
     });
 
     if (response.status === 400) {
-        const message = await response.text();
-        throw new StoreValidationError(message || 'Please check your input.');
+        throw new StoreValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (response.status === 404) {
         throw new StoreNotFoundError('This store no longer exists.');
@@ -77,7 +76,7 @@ export async function deleteStore(id: number): Promise<void> {
     const response = await apiFetch(`/api/inventory/${id}`, { method: 'DELETE' });
 
     if (response.status === 409) {
-        throw new StoreInUseError(await response.text());
+        throw new StoreInUseError(await readErrorMessage(response, 'This store still has orders.'));
     }
     if (response.status === 404) {
         throw new StoreNotFoundError('This store no longer exists.');

@@ -1,6 +1,7 @@
 import type { Page } from '../../../types/page';
 import type { Product, ProductInput, ProductStats } from '../types';
 import { apiFetch } from '../../../api/apiFetch';
+import { readErrorMessage } from '../../../api/readErrorMessage';
 
 /** Thrown when the backend answers 404 for a product id. */
 export class ProductNotFoundError extends Error {}
@@ -144,8 +145,7 @@ async function changeActiveStatus(id: number, action: 'activate' | 'deactivate')
 async function throwForInputErrors(response: Response): Promise<void> {
     if (response.status === 400) {
         // The backend explains what is wrong, e.g. "Product SKU is required"
-        const message = await response.text();
-        throw new ProductValidationError(message || 'Please check your input.');
+        throw new ProductValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (response.status === 409) {
         throw new ProductSkuConflictError('Another product already uses this SKU.');

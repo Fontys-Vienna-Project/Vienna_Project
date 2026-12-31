@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.in.CollectOrdersIntoWaveUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.OptimizationWave;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.infrastructure.web.dto.CollectOrdersRequest;
@@ -38,43 +39,26 @@ public class CollectOrdersIntoWaveUseCaseAdapter {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleIllegalArgument(
-            IllegalArgumentException ex) {
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ex.getMessage());
-    }
     @ExceptionHandler(OrderAlreadyInWaveException.class)
-    public ResponseEntity<String> handleOrderAlreadyInWave(
-            OrderAlreadyInWaveException ex) {
-
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ex.getMessage());
+    public ResponseEntity<ApiError> handleOrderAlreadyInWave(OrderAlreadyInWaveException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(ex.getMessage()));
     }
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<String> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex) {
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         Throwable cause = ex;
 
         while (cause != null) {
             if (cause instanceof ConstraintViolationException violation
-                    && "uq_optimization_wave_order"
-                    .equalsIgnoreCase(violation.getConstraintName())) {
-
-                return ResponseEntity
-                        .status(HttpStatus.CONFLICT)
-                        .body("One or more selected orders already belong to an optimization wave");
+                    && "uq_optimization_wave_order".equalsIgnoreCase(violation.getConstraintName())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(new ApiError("One or more selected orders already belong to an optimization wave"));
             }
-
             cause = cause.getCause();
         }
 
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("A database integrity error occurred");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiError("A database integrity error occurred"));
     }
 }

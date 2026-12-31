@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.application.dtos.CreateStoreRequest;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.application.dtos.StockView;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.application.dtos.StoreResponse;
@@ -9,7 +10,6 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domai
 import com.warehouseoptimizer.warehouse_optimization_app.modules.inventory.domain.StoreNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -86,24 +86,13 @@ public class InventoryUseCaseRepositoryAdapter {
     }
 
     @ExceptionHandler(StoreNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(StoreNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    public ResponseEntity<ApiError> handleNotFound(StoreNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
     @ExceptionHandler(StoreInUseException.class)
-    public ResponseEntity<String> handleInUse(StoreInUseException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
-    }
-
-    /** The Store domain rejects invalid input with a message meant for the user, e.g. "Store name is required". */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<String> handleUnreadable(HttpMessageNotReadableException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request body");
+    public ResponseEntity<ApiError> handleInUse(StoreInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(ex.getMessage()));
     }
 
     @GetMapping("/warehouses/{warehouseId}/products/{productId}")
