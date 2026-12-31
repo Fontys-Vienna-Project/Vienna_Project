@@ -7,17 +7,20 @@ import Button from '../../../components/ui/Button';
 import AssignmentTable from '../components/AssignmentTable';
 import UnmetOrderTable from '../components/UnmetOrderTable';
 import AcceptPlanDialog from '../components/AcceptPlanDialog';
+import RejectPlanDialog from '../components/RejectPlanDialog';
 import { useAuth } from '../../auth/useAuth';
 import { canDecidePlans } from '../../auth/access';
 import {
     acceptOptimizationRun,
     createOptimizationPlan,
     getLatestOptimizationRun,
-    OptimizationRunNotPendingError,
+    PlanDecisionError,
+    rejectOptimizationRun,
 } from '../api/optimizationApi';
 import {
     RUN_STATUS,
     canAccept,
+    canReject,
     formatDateTime,
     formatEuro,
     getOrderCount,
@@ -43,10 +46,11 @@ export default function OptimizationReviewPage() {
     const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [acceptOpen, setAcceptOpen] = useState(false);
+    const [rejectOpen, setRejectOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [decisionError, setDecisionError] = useState<string | null>(null);
 
-    // Shows the plan calculated earlier in this session, if there is one
+    // Loads the latest stored plan, so it is still there after a reload
     useEffect(() => {
         let ignore = false;
 
@@ -89,26 +93,47 @@ export default function OptimizationReviewPage() {
         setAcceptOpen(true);
     };
 
-    const handleAccept = async () => {
-        if (!run) return;
+    const openReject = () => {
+        setDecisionError(null);
+        setRejectOpen(true);
+    };
 
+    /** Runs a decision and shows the backend's message if it is refused, e.g. because the stock changed. */
+    const decide = async (action: () => Promise<OptimizationRun>, close: () => void, fallback: string) => {
         setSaving(true);
         setDecisionError(null);
 
         try {
-            const updated = await acceptOptimizationRun(run.id);
-            setRun(updated);
-            setAcceptOpen(false);
+            setRun(await action());
+            close();
         } catch (caught) {
-            if (caught instanceof OptimizationRunNotPendingError) {
-                setDecisionError('This plan has already been decided. Reload the page to see its current status.');
+            if (caught instanceof PlanDecisionError) {
+                setDecisionError(caught.message);
             } else {
-                console.error('Accepting the plan failed:', caught);
-                setDecisionError('The plan could not be accepted. Please try again.');
+                console.error(fallback, caught);
+                setDecisionError(`${fallback} Please try again.`);
             }
         } finally {
             setSaving(false);
         }
+    };
+
+    const handleAccept = () => {
+        if (!run) return;
+        void decide(
+            () => acceptOptimizationRun(run.planId),
+            () => setAcceptOpen(false),
+            'The plan could not be accepted.',
+        );
+    };
+
+    const handleReject = (reason: string) => {
+        if (!run) return;
+        void decide(
+            () => rejectOptimizationRun(run.planId, reason),
+            () => setRejectOpen(false),
+            'The plan could not be rejected.',
+        );
     };
 
     return (
@@ -214,7 +239,9 @@ export default function OptimizationReviewPage() {
                         <span>A manager must accept the plan before the warehouse assignments become active.</span>
                     </div>
                     <div className={styles.actions}>
-                        {/* US 6.3: the Reject button goes here (enabled when canReject(run)) */}
+                        <Button variant="secondary" onClick={openReject} disabled={!canReject(run)}>
+                            Reject Plan
+                        </Button>
                         <Button variant="primary" onClick={openAccept} disabled={!canAccept(run)}>
                             Accept Plan
                         </Button>
@@ -225,7 +252,12 @@ export default function OptimizationReviewPage() {
             {run && run.status !== 'PENDING' && run.decidedAt && (
                 <div className={`${styles.review} ${styles.section}`} role="status">
                     <strong>Plan {RUN_STATUS[run.status].label.toLowerCase()}</strong>
-                    <span>Decided on {formatDateTime(run.decidedAt)}.</span>
+                    <span>
+                        Decided by {run.decidedBy ?? 'unknown'} on {formatDateTime(run.decidedAt)}.
+                    </span>
+                    {run.status === 'REJECTED' && run.rejectionReason && (
+                        <span className={styles.reason}>Reason: {run.rejectionReason}</span>
+                    )}
                 </div>
             )}
 
@@ -237,6 +269,18 @@ export default function OptimizationReviewPage() {
                     error={decisionError}
                     onCancel={() => setAcceptOpen(false)}
                     onConfirm={handleAccept}
+                />
+            )}
+
+            {/* Only rendered while open, so the reason field starts empty every time */}
+            {run && rejectOpen && (
+                <RejectPlanDialog
+                    run={run}
+                    open={rejectOpen}
+                    saving={saving}
+                    error={decisionError}
+                    onCancel={() => setRejectOpen(false)}
+                    onConfirm={handleReject}
                 />
             )}
         </>

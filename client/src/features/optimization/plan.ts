@@ -6,6 +6,7 @@ export const RUN_STATUS: Record<RunStatus, { label: string; variant: BadgeVarian
     PENDING: { label: 'Pending', variant: 'warning' },
     ACCEPTED: { label: 'Accepted', variant: 'success' },
     REJECTED: { label: 'Rejected', variant: 'neutral' },
+    SUPERSEDED: { label: 'Superseded', variant: 'neutral' },
 };
 
 const euroFormat = new Intl.NumberFormat('en-US', {

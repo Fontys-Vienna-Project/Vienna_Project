@@ -72,3 +72,8 @@
         align-items: center;
     }
 }
+
+.reason {
+    display: block;
+    margin-top: var(--space-1);
+}
