@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Repository
@@ -68,6 +70,16 @@ public class OptimizationPlanRepositoryAdapter implements OptimizationPlanReposi
         jpaRepository.changeStatus(PlanStatus.PENDING, PlanStatus.SUPERSEDED);
     }
 
+    @Override
+    public boolean markDecided(Long planId,
+                               PlanStatus newStatus,
+                               String decidedBy,
+                               LocalDateTime decidedAt,
+                               String rejectReason) {
+        return jpaRepository.decide(
+                planId, PlanStatus.PENDING, newStatus, decidedBy, decidedAt, rejectReason) == 1;
+    }
+
     private OptimizationPlan toDomain(OptimizationPlanEntity entity) {
         return new OptimizationPlan(
                 entity.getId(),
@@ -102,16 +114,16 @@ public class OptimizationPlanRepositoryAdapter implements OptimizationPlanReposi
 
     /** Euros, rounded to cents like the NUMERIC(12, 2) columns. */
     private static BigDecimal money(double amount) {
-        return BigDecimal.valueOf(amount).setScale(2, java.math.RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
     }
 
     /** Prices per km or tonne-km, with four decimals like the NUMERIC(10, 4) columns. */
     private static BigDecimal rate(double value) {
-        return BigDecimal.valueOf(value).setScale(4, java.math.RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(value).setScale(4, RoundingMode.HALF_UP);
     }
 
     /** Kilometres and kilograms, with two decimals like the NUMERIC(10, 2) columns. */
     private static BigDecimal measure(double value) {
-        return BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
     }
 }

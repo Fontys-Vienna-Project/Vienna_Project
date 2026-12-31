@@ -10,6 +10,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.do
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationInput.StockEntry;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationInput.WarehouseSite;
 import org.junit.jupiter.api.Test;
+import java.time.LocalDateTime;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -170,6 +171,15 @@ class RunOptimizationServiceTest {
         @Override
         public void supersedePending() {
             calls.add("supersedePending");
+        }
+
+        @Override
+        public boolean markDecided(Long planId,
+                                   PlanStatus newStatus,
+                                   String decidedBy,
+                                   LocalDateTime decidedAt,
+                                   String rejectReason) {
+            throw new UnsupportedOperationException("Not used when creating a plan");
         }
     }
 }
