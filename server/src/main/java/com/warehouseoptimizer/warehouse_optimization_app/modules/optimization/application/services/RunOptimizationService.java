@@ -16,6 +16,7 @@ import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.do
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.AllocationStrategy;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.BaselineStrategy;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.allocation.TransportRates;
+import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.exceptions.NoPendingOrdersException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +58,10 @@ public class RunOptimizationService implements RunOptimizationUseCase {
         }
 
         List<WaveOrder> orders = waveData.pendingOrders();
+        if (orders.isEmpty()) {
+            // Nothing to plan: keep the current plan instead of storing an empty one
+            throw new NoPendingOrdersException();
+        }
         List<WarehouseSite> warehouses = waveData.activeWarehouses();
 
         Set<Long> productIds = orders.stream()

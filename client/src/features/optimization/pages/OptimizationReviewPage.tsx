@@ -14,6 +14,7 @@ import {
     acceptOptimizationRun,
     createOptimizationPlan,
     getLatestOptimizationRun,
+    NoPendingOrdersError,
     PlanDecisionError,
     rejectOptimizationRun,
 } from '../api/optimizationApi';
@@ -77,8 +78,13 @@ export default function OptimizationReviewPage() {
         try {
             setRun(await createOptimizationPlan());
         } catch (caught) {
-            console.error('Calculating the plan failed:', caught);
-            setError('The plan could not be calculated. Please try again.');
+            if (caught instanceof NoPendingOrdersError) {
+                // Not an error: the current plan stays and the user learns why nothing changed
+                setError(caught.message);
+            } else {
+                console.error('Calculating the plan failed:', caught);
+                setError('The plan could not be calculated. Please try again.');
+            }
         } finally {
             setCalculating(false);
         }
