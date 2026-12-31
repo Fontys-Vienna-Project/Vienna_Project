@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.security.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -59,8 +60,8 @@ public class AuthController {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<String> handleFailedLogin(AuthenticationException ex) {
+    public ResponseEntity<ApiError> handleFailedLogin(AuthenticationException ex) {
         // The same message for every failure, so nobody can find out which usernames exist
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError("Invalid username or password"));
     }
 }

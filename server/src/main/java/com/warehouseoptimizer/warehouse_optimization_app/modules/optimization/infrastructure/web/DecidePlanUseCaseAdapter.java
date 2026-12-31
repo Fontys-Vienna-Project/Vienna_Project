@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.dtos.OptimizationPlan;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.application.ports.in.DecidePlanUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.optimization.domain.exceptions.PlanNotFoundException;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/optimization/plans")
@@ -42,24 +42,14 @@ public class DecidePlanUseCaseAdapter {
         return decidePlanUseCase.reject(planId, principal.getName(), request.reason());
     }
 
-    // Errors as {"message": "..."}: a JSON object, so the frontend can read the text without quotation marks
 
     @ExceptionHandler(PlanNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleNotFound(PlanNotFoundException ex) {
-        return error(HttpStatus.NOT_FOUND, ex.getMessage());
+    public ResponseEntity<ApiError> handleNotFound(PlanNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
     @ExceptionHandler({PlanNotPendingException.class, PlanOutdatedException.class})
-    public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
-        return error(HttpStatus.CONFLICT, ex.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
-        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
-    }
-
-    private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message));
+    public ResponseEntity<ApiError> handleConflict(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(ex.getMessage()));
     }
 }

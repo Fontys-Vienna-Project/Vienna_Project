@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.in.ManageAccountUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.domain.Account;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web.dto.AccountResponse;
@@ -104,26 +105,17 @@ public class ManageAccountUseCaseAdapter {
     }
 
     @ExceptionHandler(Account.AccountNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(Account.AccountNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    public ResponseEntity<ApiError> handleNotFound(Account.AccountNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
     @ExceptionHandler(Account.DuplicateEmailException.class)
-    public ResponseEntity<String> handleDuplicateEmail(Account.DuplicateEmailException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    public ResponseEntity<ApiError> handleDuplicateEmail(Account.DuplicateEmailException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(ex.getMessage()));
     }
 
     @ExceptionHandler(Account.RoleNotFoundException.class)
-    public ResponseEntity<String> handleRoleNotFound(Account.RoleNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleIllegalArgument(
-            IllegalArgumentException ex) {
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ex.getMessage());
+    public ResponseEntity<ApiError> handleRoleNotFound(Account.RoleNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(ex.getMessage()));
     }
 }

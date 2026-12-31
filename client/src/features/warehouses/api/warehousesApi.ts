@@ -1,6 +1,7 @@
 import type { Page } from '../../../types/page';
 import type { Warehouse, WarehouseInput, WarehouseStats } from '../types';
 import { apiFetch } from '../../../api/apiFetch';
+import { readErrorMessage } from '../../../api/readErrorMessage';
 
 /** Thrown when the backend refuses to deactivate because the warehouse still has active shipments (409). */
 export class WarehouseHasActiveShipmentsError extends Error {}
@@ -80,8 +81,7 @@ export async function createWarehouse(input: WarehouseInput): Promise<Warehouse>
 
     if (response.status === 400) {
         // The backend explains what is wrong, e.g. "Warehouse name is required"
-        const message = await response.text();
-        throw new WarehouseValidationError(message || 'Please check your input.');
+        throw new WarehouseValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (!response.ok) {
         throw new Error(`Failed to create warehouse (${response.status})`);
@@ -98,8 +98,7 @@ export async function updateWarehouse(id: number, input: WarehouseInput): Promis
     });
 
     if (response.status === 400) {
-        const message = await response.text();
-        throw new WarehouseValidationError(message || 'Please check your input.');
+        throw new WarehouseValidationError(await readErrorMessage(response, 'Please check your input.'));
     }
     if (response.status === 404) {
         throw new WarehouseNotFoundError(`Warehouse ${id} not found`);
@@ -125,7 +124,9 @@ export async function deactivateWarehouse(id: number): Promise<Warehouse> {
     const response = await apiFetch(`/api/warehouses/${id}/deactivate`, { method: 'PATCH' });
 
     if (response.status === 409) {
-        throw new WarehouseHasActiveShipmentsError(await response.text());
+        throw new WarehouseHasActiveShipmentsError(
+            await readErrorMessage(response, 'This warehouse still has active shipments.'),
+        );
     }
     if (!response.ok) {
         throw new Error(`Failed to deactivate warehouse (${response.status})`);

@@ -1,5 +1,6 @@
 import type { OptimizationRun, RunStatus } from '../types';
 import { apiFetch } from '../../../api/apiFetch';
+import { readErrorMessage } from '../../../api/readErrorMessage';
 
 /**
  * Thrown when the backend refuses a decision: the plan was already decided, replaced,
@@ -63,16 +64,6 @@ function toRun(plan: PlanResponse): OptimizationRun {
         })),
         unmetOrders: plan.unmetOrders.map((unmet) => ({ ...unmet, orderId: formatOrderId(unmet.orderId) })),
     };
-}
-
-/** Reads {"message": "..."} from an error response, or uses the fallback if there is none. */
-async function readErrorMessage(response: Response, fallback: string): Promise<string> {
-    try {
-        const body = await response.json();
-        return typeof body?.message === 'string' ? body.message : fallback;
-    } catch {
-        return fallback;
-    }
 }
 
 /** Calculates and stores a new plan for all orders that wait for a warehouse (US 5.1). */

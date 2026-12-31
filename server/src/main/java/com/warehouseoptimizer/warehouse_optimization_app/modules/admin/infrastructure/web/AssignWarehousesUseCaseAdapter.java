@@ -1,5 +1,6 @@
 package com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web;
 
+import com.warehouseoptimizer.warehouse_optimization_app.shared.ApiError;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.application.ports.in.AssignWarehousesUseCase;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.domain.Account;
 import com.warehouseoptimizer.warehouse_optimization_app.modules.admin.infrastructure.web.dto.AssignWarehousesRequest;
@@ -35,12 +36,12 @@ public class AssignWarehousesUseCaseAdapter {
     }
 
     @ExceptionHandler(Account.AccountNotFoundException.class)
-    public ResponseEntity<String> handleNotFound(Account.AccountNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    public ResponseEntity<ApiError> handleNotFound(Account.AccountNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(ex.getMessage()));
     }
 
-    @ExceptionHandler({Account.RoleNotFoundException.class, IllegalArgumentException.class})
-    public ResponseEntity<String> handleBadRequest(RuntimeException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    @ExceptionHandler(Account.RoleNotFoundException.class)
+    public ResponseEntity<ApiError> handleRoleNotFound(Account.RoleNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(ex.getMessage()));
     }
 }
